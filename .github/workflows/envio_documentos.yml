@@ -1,0 +1,40 @@
+name: Envio Documentos Sin Promesa
+
+on:
+  schedule:
+    # Cada 30 min de 9:00 a 20:00 AR (UTC-3) = 12:00 a 23:00 UTC, lunes a viernes
+    - cron: '0,30 12-22 * * 1-5'
+    - cron: '0 23 * * 1-5'
+  workflow_dispatch: # Para ejecutar manualmente desde GitHub
+
+jobs:
+  send-reports:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install ODBC Driver 18
+        run: |
+          curl https://packages.microsoft.com/keys/microsoft.asc | sudo apt-key add -
+          curl https://packages.microsoft.com/config/ubuntu/22.04/prod.list | sudo tee /etc/apt/sources.list.d/mssql-release.list
+          sudo apt-get update -qq
+          sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Ejecutar script
+        env:
+          DB_SERVER: ${{ secrets.DB_SERVER }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PWD: ${{ secrets.DB_PWD }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: python send_reports.py
